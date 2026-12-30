@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sign In</title>
+    <link rel="stylesheet" href="/css/auth.css" />
+  </head>
+  <body>
+    <main class="auth-container">
+      <section class="auth-card">
+        <header class="auth-header">
+          <h1>Welcome back</h1>
+          <p>Sign in to your account</p>
+        </header>
+
+        <div id="form-message" class="message" role="alert" aria-live="polite"></div>
+
+        <form id="signin-form" class="auth-form" action="/login" method="POST" novalidate>
+          <div class="form-group">
+            <label for="email">Email Address</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              placeholder="you@example.com"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+            <div class="input-wrapper">
+              <input
+                type="password"
+                id="password"
+                name="password"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                required
+              />
+              <button
+                type="button"
+                class="toggle-password"
+                data-target="password"
+                aria-label="Toggle password visibility"
+              >
+                Show
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="submit-btn" class="btn-primary">Sign In</button>
+        </form>
+
+        <footer class="auth-footer">
+          Don't have an account? <a href="/signup">Sign Up</a>
+        </footer>
+      </section>
+    </main>
+
+    <script src="/js/auth-client.js"></script>
+    <script>
+      const form = document.getElementById('signin-form');
+      const messageEl = document.getElementById('form-message');
+      const submitBtn = document.getElementById('submit-btn');
+
+      const showMessage = (text, type) => {
+        messageEl.textContent = text;
+        messageEl.className = `message ${type}`;
+      };
+
+      const clearMessage = () => {
+        messageEl.textContent = '';
+        messageEl.className = 'message';
+      };
+
+      // Static allowlist prevents reflecting untrusted query strings into the DOM.
+      const errorMessages = {
+        unauthorized: 'Please sign in to access that protected page.',
+        session_expired: 'Your session has expired. Please sign in again.',
+      };
+      const errorCode = new URLSearchParams(window.location.search).get('error');
+      if (errorCode && Object.hasOwn(errorMessages, errorCode)) {
+        showMessage(errorMessages[errorCode], 'error');
+      }
+
+      document.querySelectorAll('.toggle-password').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const input = document.getElementById(btn.dataset.target);
+          const isHidden = input.type === 'password';
+          input.type = isHidden ? 'text' : 'password';
+          btn.textContent = isHidden ? 'Hide' : 'Show';
+        });
+      });
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        clearMessage();
+
+        const email = form.email.value.trim();
+        const password = form.password.value;
+
+        if (!email || !password) {
+          showMessage('Please enter both email and password.', 'error');
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Signing in...';
+
+        try {
+          const response = await fetch('/login', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ email, password }),
+          });
+
+          const data = await response.json().catch(() => ({}));
+
+          if (!response.ok) {
+            showMessage(data.error || 'Could not sign in.', 'error');
+            return;
+          }
+
+          if (data.accessToken) {
+            window.AuthClient.setAccessToken(data.accessToken);
+          }
+
+          showMessage(
+            `${data.message || 'Signed in successfully.'} Redirecting to your profile...`,
+            'success'
+          );
+          form.reset();
+          setTimeout(() => {
+            window.location.href = '/profile';
+          }, 600);
+        } catch (error) {
+          showMessage('Network error. Please try again.', 'error');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Sign In';
+        }
+      });
+    </script>
+  </body>
+</html>

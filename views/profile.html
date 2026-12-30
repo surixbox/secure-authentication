@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Profile</title>
+    <link rel="stylesheet" href="/css/auth.css" />
+  </head>
+  <body>
+    <main class="auth-container profile-container">
+      <section class="auth-card">
+        <header class="auth-header">
+          <h1>Your Profile</h1>
+          <p>Protected by JWT access &amp; refresh tokens</p>
+        </header>
+
+        <div id="status-message" class="message" role="alert" aria-live="polite"></div>
+
+        <div id="loading-state" class="loading-state">
+          Restoring session and loading your profile...
+        </div>
+
+        <div id="profile-content" class="hidden">
+          <div class="profile-details">
+            <div class="profile-row">
+              <span class="profile-label">Name</span>
+              <span id="profile-name" class="profile-value"></span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-label">Email</span>
+              <span id="profile-email" class="profile-value"></span>
+            </div>
+            <div id="age-row" class="profile-row hidden">
+              <span class="profile-label">Age</span>
+              <span id="profile-age" class="profile-value"></span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-label">Phone</span>
+              <span id="profile-phone" class="profile-value"></span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-label">Member Since</span>
+              <span id="profile-created" class="profile-value"></span>
+            </div>
+          </div>
+
+          <div class="token-panel" aria-live="polite">
+            <div>
+              <strong>Access Token:</strong>
+              <span id="token-status">Active (stored in memory only)</span>
+            </div>
+            <div>
+              <strong>Expires In:</strong>
+              <span id="token-countdown">--</span>
+            </div>
+            <div>
+              <strong>Refreshes This Visit:</strong>
+              <span id="refresh-count">0</span>
+            </div>
+          </div>
+
+          <div class="button-row">
+            <button type="button" id="refresh-btn" class="btn-secondary">
+              Refresh Token
+            </button>
+            <button type="button" id="reload-btn" class="btn-secondary">
+              Reload Profile
+            </button>
+            <button type="button" id="logout-btn" class="btn-danger">
+              Log Out
+            </button>
+          </div>
+        </div>
+
+        <footer class="auth-footer">
+          <a href="/dashboard">Go to Dashboard</a> &middot;
+          <a href="/signin">Back to Sign In</a>
+        </footer>
+      </section>
+    </main>
+
+    <script src="/js/auth-client.js"></script>
+    <script>
+      const statusEl = document.getElementById('status-message');
+      const loadingEl = document.getElementById('loading-state');
+      const profileContentEl = document.getElementById('profile-content');
+      const refreshBtn = document.getElementById('refresh-btn');
+      const reloadBtn = document.getElementById('reload-btn');
+      const logoutBtn = document.getElementById('logout-btn');
+      const countdownEl = document.getElementById('token-countdown');
+      const refreshCountEl = document.getElementById('refresh-count');
+
+      let refreshCount = 0;
+      let countdownTimer = null;
+      let autoRefreshTimer = null;
+
+      const showMessage = (text, type) => {
+        statusEl.textContent = text;
+        statusEl.className = `message ${type}`;
+      };
+
+      const clearMessage = () => {
+        statusEl.textContent = '';
+        statusEl.className = 'message';
+      };
+
+      const clearTimers = () => {
+        if (countdownTimer) clearInterval(countdownTimer);
+        if (autoRefreshTimer) clearTimeout(autoRefreshTimer);
+      };
+
+      const formatCountdown = (ms) => {
+        if (ms <= 0) return 'Expired — refreshing...';
+        const totalSeconds = Math.floor(ms / 1000);
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        return `${minutes}m ${String(seconds).padStart(2, '0')}s`;
+      };
+
+      const scheduleTokenTracking = () => {
+        clearTimers();
+        const expMs = window.AuthClient.parseTokenExp(
+          window.AuthClient.getAccessToken()
+        );
+        if (!expMs) {
+          countdownEl.textContent = 'Unavailable';
+          return;
+        }
+
+        const update = () => {
+          countdownEl.textContent = formatCountdown(expMs - Date.now());
+        };
+        update();
+        countdownTimer = setInterval(update, 1000);
+
+        // Automatically refresh 30 seconds before expiration (at least 5s out).
+        const refreshDelayMs = Math.max(5000, expMs - Date.now() - 30000);
+        autoRefreshTimer = setTimeout(async () => {
+          const result = await window.AuthClient.refreshAccessToken();
+          if (result.ok) {
+            refreshCount += 1;
+            refreshCountEl.textContent = String(refreshCount);
+            scheduleTokenTracking();
+            showMessage('Access token refreshed automatically.', 'success');
+          } else {
+            redirectToSignIn(
+              result.data?.error || 'Session expired. Please sign in again.'
+            );
+          }
+        }, refreshDelayMs);
+      };
+
+      const renderProfile = (user) => {
+        document.getElementById('profile-name').textContent = user.name || '';
+        document.getElementById('profile-email').textContent = user.email || '';
+        document.getElementById('profile-phone').textContent = user.phone || '';
+
+        const ageRow = document.getElementById('age-row');
+        if (user.age !== undefined && user.age !== null) {
+          document.getElementById('profile-age').textContent = String(user.age);
+          ageRow.classList.remove('hidden');
+        } else {
+          ageRow.classList.add('hidden');
+        }
+
+        const createdDate = user.createdAt ? new Date(user.createdAt) : null;
+        document.getElementById('profile-created').textContent = createdDate
+          ? createdDate.toLocaleDateString(undefined, {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+            })
+          : '—';
+
+        loadingEl.classList.add('hidden');
+        profileContentEl.classList.remove('hidden');
+      };
+
+      const redirectToSignIn = (message) => {
+        clearTimers();
+        loadingEl.classList.add('hidden');
+        profileContentEl.classList.add('hidden');
+        showMessage(`${message} Redirecting to Sign In...`, 'error');
+        setTimeout(() => {
+          window.location.href = '/signin';
+        }, 1200);
+      };
+
+      const loadProfile = async () => {
+        clearMessage();
+        const response = await window.AuthClient.authFetch('/profile');
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          redirectToSignIn(
+            data.error || 'Please sign in to view your profile.'
+          );
+          return false;
+        }
+
+        renderProfile(data.user);
+        scheduleTokenTracking();
+        return true;
+      };
+
+      refreshBtn.addEventListener('click', async () => {
+        clearMessage();
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = 'Refreshing...';
+
+        const result = await window.AuthClient.refreshAccessToken();
+        if (!result.ok) {
+          redirectToSignIn(
+            result.data?.error || 'Session expired. Please sign in again.'
+          );
+          return;
+        }
+
+        refreshCount += 1;
+        refreshCountEl.textContent = String(refreshCount);
+        scheduleTokenTracking();
+        showMessage(
+          'Access token and refresh cookie rotated successfully.',
+          'success'
+        );
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = 'Refresh Token';
+      });
+
+      reloadBtn.addEventListener('click', async () => {
+        clearMessage();
+        reloadBtn.disabled = true;
+        reloadBtn.textContent = 'Loading...';
+        const ok = await loadProfile();
+        if (ok) {
+          showMessage('Profile reloaded via protected GET /profile.', 'success');
+        }
+        reloadBtn.disabled = false;
+        reloadBtn.textContent = 'Reload Profile';
+      });
+
+      logoutBtn.addEventListener('click', async () => {
+        clearMessage();
+        clearTimers();
+        logoutBtn.disabled = true;
+        logoutBtn.textContent = 'Logging out...';
+
+        const result = await window.AuthClient.logout();
+        if (result.ok) {
+          profileContentEl.classList.add('hidden');
+          showMessage('Logged out successfully. Redirecting...', 'success');
+          setTimeout(() => {
+            window.location.href = '/signin';
+          }, 800);
+        } else {
+          showMessage(result.data?.error || 'Could not log out.', 'error');
+          logoutBtn.disabled = false;
+          logoutBtn.textContent = 'Log Out';
+        }
+      });
+
+      // On page load, silently exchange the HTTP-only refresh cookie for an in-memory access token.
+      (async () => {
+        const refreshed = await window.AuthClient.refreshAccessToken();
+        if (!refreshed.ok) {
+          redirectToSignIn(
+            refreshed.data?.error || 'Please sign in to view your profile.'
+          );
+          return;
+        }
+        refreshCount = 1;
+        refreshCountEl.textContent = String(refreshCount);
+        await loadProfile();
+      })();
+    </script>
+  </body>
+</html>

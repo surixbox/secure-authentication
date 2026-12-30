@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Protected Dashboard</title>
+    <link rel="stylesheet" href="/css/auth.css" />
+  </head>
+  <body>
+    <main class="auth-container profile-container">
+      <section class="auth-card">
+        <header class="auth-header">
+          <h1>Protected Dashboard</h1>
+          <p>Only authorized users can view this page</p>
+        </header>
+
+        <div id="status-message" class="message" role="alert" aria-live="polite"></div>
+
+        <div id="loading-state" class="loading-state">
+          Verifying authorization...
+        </div>
+
+        <div id="dashboard-content" class="hidden">
+          <div class="profile-details">
+            <div class="profile-row">
+              <span class="profile-label">Status</span>
+              <span class="profile-value">Authorized</span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-label">Signed In As</span>
+              <span id="dash-name" class="profile-value"></span>
+            </div>
+            <div class="profile-row">
+              <span class="profile-label">Email</span>
+              <span id="dash-email" class="profile-value"></span>
+            </div>
+          </div>
+
+          <div class="button-row">
+            <button type="button" id="profile-btn" class="btn-secondary">
+              View Profile
+            </button>
+            <button type="button" id="verify-btn" class="btn-secondary">
+              Check API Auth
+            </button>
+            <button type="button" id="logout-btn" class="btn-danger">
+              Log Out
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="/js/auth-client.js"></script>
+    <script>
+      const statusEl = document.getElementById('status-message');
+      const loadingEl = document.getElementById('loading-state');
+      const contentEl = document.getElementById('dashboard-content');
+      const profileBtn = document.getElementById('profile-btn');
+      const verifyBtn = document.getElementById('verify-btn');
+      const logoutBtn = document.getElementById('logout-btn');
+
+      const showMessage = (text, type) => {
+        statusEl.textContent = text;
+        statusEl.className = `message ${type}`;
+      };
+
+      const loadProtectedData = async () => {
+        const response = await window.AuthClient.authFetch('/api/protected');
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          loadingEl.classList.add('hidden');
+          contentEl.classList.add('hidden');
+          showMessage(
+            `${data.error || 'Unauthorized.'} Redirecting to Sign In...`,
+            'error'
+          );
+          setTimeout(() => {
+            window.location.href = '/signin?error=unauthorized';
+          }, 900);
+          return false;
+        }
+
+        document.getElementById('dash-name').textContent = data.user.name || '';
+        document.getElementById('dash-email').textContent = data.user.email || '';
+        loadingEl.classList.add('hidden');
+        contentEl.classList.remove('hidden');
+        return true;
+      };
+
+      profileBtn.addEventListener('click', () => {
+        window.location.href = '/profile';
+      });
+
+      verifyBtn.addEventListener('click', async () => {
+        verifyBtn.disabled = true;
+        const ok = await loadProtectedData();
+        if (ok) {
+          showMessage(
+            'Protected API check passed with your JWT access token.',
+            'success'
+          );
+        }
+        verifyBtn.disabled = false;
+      });
+
+      logoutBtn.addEventListener('click', async () => {
+        logoutBtn.disabled = true;
+        logoutBtn.textContent = 'Logging out...';
+        const result = await window.AuthClient.logout();
+        if (result.ok) {
+          contentEl.classList.add('hidden');
+          showMessage('Logged out successfully. Redirecting...', 'success');
+          setTimeout(() => {
+            window.location.href = '/signin';
+          }, 700);
+        } else {
+          showMessage(result.data?.error || 'Could not log out.', 'error');
+          logoutBtn.disabled = false;
+          logoutBtn.textContent = 'Log Out';
+        }
+      });
+
+      loadProtectedData();
+    </script>
+  </body>
+</html>
