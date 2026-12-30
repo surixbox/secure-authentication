@@ -14,6 +14,12 @@ const parseOptionalAge = (value: unknown): unknown => {
   return value;
 };
 
+const requiredEmailSchema = z
+  .string({ error: 'Email is required.' })
+  .trim()
+  .min(1, 'Email is required.')
+  .toLowerCase();
+
 export const signupSchema = z.object({
   name: z
     .string({ error: 'Name is required.' })
@@ -21,12 +27,10 @@ export const signupSchema = z.object({
     .min(1, 'Name is required.')
     .min(3, 'Name must be at least 3 characters long.')
     .max(500, 'Name cannot exceed 500 characters.'),
-  email: z
-    .string({ error: 'Email is required.' })
-    .trim()
-    .min(1, 'Email is required.')
-    .toLowerCase()
-    .regex(EMAIL_REGEX, 'Please enter a valid email address.'),
+  email: requiredEmailSchema.regex(
+    EMAIL_REGEX,
+    'Please enter a valid email address.'
+  ),
   password: z
     .string({ error: 'Password must be a string.' })
     .min(1, 'Password is required.')
@@ -56,11 +60,7 @@ export const signupSchema = z.object({
 });
 
 export const loginSchema = z.object({
-  email: z
-    .string({ error: 'Email is required.' })
-    .trim()
-    .min(1, 'Email is required.')
-    .toLowerCase(),
+  email: requiredEmailSchema,
   password: z
     .string({ error: 'Password is required.' })
     .min(1, 'Password is required.'),
