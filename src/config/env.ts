@@ -37,6 +37,12 @@ const envSchema = z
     JWT_REFRESH_SECRET: z
       .string()
       .min(32, 'JWT_REFRESH_SECRET must be at least 32 characters long.'),
+    GOOGLE_CLIENT_ID: z.string().trim().min(1, 'GOOGLE_CLIENT_ID is required.'),
+    GOOGLE_CLIENT_SECRET: z
+      .string()
+      .trim()
+      .min(1, 'GOOGLE_CLIENT_SECRET is required.'),
+    GOOGLE_CALLBACK_URL: z.string().url().optional(),
     JWT_ACCESS_EXPIRES_IN: durationSchema.default('15m'),
     JWT_REFRESH_EXPIRES_IN: durationSchema.default('7d'),
     CLIENT_ORIGIN: z.string().trim().optional(),

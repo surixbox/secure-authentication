@@ -16,7 +16,7 @@
 
         <div id="form-message" class="message" role="alert" aria-live="polite"></div>
 
-        <form id="signup-form" class="auth-form" action="/signup" method="POST" novalidate>
+        <form id="signup-form" class="auth-form" action="/signup" method="POST" target="_self" novalidate>
           <div class="form-group">
             <label for="name">Full Name</label>
             <input
@@ -116,8 +116,10 @@
           <button type="submit" id="submit-btn" class="btn-primary">Sign Up</button>
         </form>
 
+        <a class="btn-google" href="/auth/google" target="_self">Continue with Google</a>
+
         <footer class="auth-footer">
-          Already have an account? <a href="/signin">Sign In</a>
+          Already have an account? <a href="/signin" target="_self">Sign In</a>
         </footer>
       </section>
     </main>
@@ -296,13 +298,13 @@
           }
 
           showMessage(
-            `${data.message || 'Account created successfully.'} Redirecting to your profile...`,
+            `${data.message || 'Account created successfully.'} Redirecting to your home page...`,
             'success'
           );
           form.reset();
           clearAllFieldErrors();
           setTimeout(() => {
-            window.location.href = '/profile';
+            window.location.href = '/home';
           }, 800);
         } catch (error) {
           showMessage('Network error. Please try again.', 'error');

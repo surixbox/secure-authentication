@@ -131,7 +131,9 @@ export const generateCsrfToken = (): string =>
 
 const baseCookieOptions = (): CookieOptions => ({
   secure: isProduction,
-  sameSite: 'strict',
+  // OAuth returns to this app through a cross-site top-level GET redirect.
+  // Lax permits that navigation while still withholding cookies from cross-site POSTs.
+  sameSite: 'lax',
   path: '/',
 });
 

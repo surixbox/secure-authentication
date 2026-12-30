@@ -305,11 +305,12 @@ http://localhost:4000
 | `GET` | `/signup` | Displays the registration page |
 | `GET` | `/signin` | Displays the login page |
 | `GET` | `/login` | Alternative login page route |
+| `GET` | `/home` | Protected authenticated home page |
 | `POST` | `/signup` | Registers a new user |
 | `POST` | `/login` | Authenticates an existing user |
 | `POST` | `/refresh` | Rotates the refresh token |
 | `POST` | `/logout` | Revokes the refresh token and clears cookies |
-| `GET` | `/profile` | Retrieves the authenticated user's profile |
+| `GET` | `/profile` | Displays the protected profile page or returns profile JSON |
 | `GET` | `/dashboard` | Displays the protected dashboard |
 | `GET` | `/api/protected` | Example protected API endpoint |
 
@@ -409,3 +410,9 @@ B.E. Computer Science and Engineering Graduate
 <p align="center">
   ⭐ If you find this project useful, consider giving it a star!
 </p>
+
+## Google Sign-In
+
+Google sign-in uses Passport's Google OAuth 2.0 strategy. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`. For production, set `GOOGLE_CALLBACK_URL` to the public callback URL and add that exact URL to the authorized redirect URIs for the Google OAuth client. The local default is `http://localhost:4000/api/auth/google/callback`.
+
+The `/auth/google` route starts OAuth. Passport protects the callback with a short-lived, MongoDB-backed session state. On success, the app finds or creates the user by verified Google email, sets the app's existing refresh-token and CSRF cookies, then redirects to `/home`. Signup and password login also redirect to `/home`. Google accounts do not need a local password or phone number. Existing local users with the same verified email are linked to that Google account.

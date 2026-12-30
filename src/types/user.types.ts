@@ -3,9 +3,10 @@ import type { Model, Types } from 'mongoose';
 export interface IUser {
   name: string;
   email: string;
-  password: string;
+  password?: string | undefined;
   age?: number | undefined;
-  phone: string;
+  phone?: string | undefined;
+  googleId?: string | undefined;
   refreshTokenHash: string | null;
   refreshTokenExpiresAt: Date | null;
   createdAt: Date;
@@ -24,6 +25,7 @@ export interface UserResponse {
   email: string;
   age?: number;
   phone: string;
+  authMethods: Array<'email' | 'google'>;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -37,7 +39,9 @@ export interface UserRecordLike {
   name: string;
   email: string;
   age?: number | undefined;
-  phone: string;
+  phone?: string | undefined;
+  password?: string | undefined;
+  googleId?: string | undefined;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -47,7 +51,11 @@ export const toUserResponse = (user: UserRecordLike): UserResponse => {
     id: user._id.toString(),
     name: user.name,
     email: user.email,
-    phone: user.phone,
+    phone: user.phone ?? '',
+    authMethods: [
+      ...(user.password ? (['email'] as const) : []),
+      ...(user.googleId ? (['google'] as const) : []),
+    ],
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   };
