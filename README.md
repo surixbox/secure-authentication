@@ -394,7 +394,7 @@ The following functionality was successfully tested:
 
 ## 👨‍💻 Author
 
-**Surya Kiran**
+**SURYAKIRAN U**
 
 B.E. Computer Science and Engineering Graduate
 
