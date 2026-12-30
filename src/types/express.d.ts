@@ -2,8 +2,12 @@ import type { AuthContext, UserResponse } from './user.types.js';
 
 declare global {
   namespace Express {
+    interface User extends UserResponse {
+      userId?: string;
+    }
+
     interface Request {
-      user?: UserResponse;
+      user?: User;
       auth?: AuthContext;
     }
   }

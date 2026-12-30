@@ -86,7 +86,7 @@ export const authenticate = async (
   }
 
   try {
-    const user = await User.findById(decodedUserId);
+    const user = await User.findById(decodedUserId).select('+password +googleId');
     if (!user) {
       res.status(401).json({
         error: 'User account no longer exists.',
@@ -142,7 +142,7 @@ export const protectPage = async (
 
   try {
     const user = await User.findById(decoded.userId).select(
-      '+refreshTokenHash +refreshTokenExpiresAt'
+      '+refreshTokenHash +refreshTokenExpiresAt +password +googleId'
     );
 
     if (!user || !user.refreshTokenHash) {

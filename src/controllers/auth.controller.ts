@@ -38,7 +38,7 @@ const isMongoDuplicateKeyError = (error: unknown): boolean =>
   'code' in error &&
   error.code === 11000;
 
-const issueTokenPair = async (
+export const issueTokenPair = async (
   res: Response,
   userId: string
 ): Promise<string> => {
@@ -54,6 +54,25 @@ const issueTokenPair = async (
 
   setAuthCookies(res, refreshToken);
   return accessToken;
+};
+
+export const googleCallback = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  const userId = req.user?.userId;
+  if (!userId) {
+    res.redirect('/signin?error=google_auth_failed');
+    return;
+  }
+
+  try {
+    await issueTokenPair(res, userId);
+    res.redirect('/home');
+  } catch (error: unknown) {
+    next(error);
+  }
 };
 
 export const signup = async (
@@ -124,7 +143,7 @@ export const login = async (
     }
 
     const { email, password } = parsed.data;
-    const user = await User.findOne({ email }).select('+password');
+    const user = await User.findOne({ email }).select('+password +googleId');
 
     if (!user) {
       res.status(401).json({
@@ -192,7 +211,7 @@ export const refreshToken = async (
 
   try {
     const user = await User.findById(decoded.userId).select(
-      '+refreshTokenHash +refreshTokenExpiresAt'
+      '+refreshTokenHash +refreshTokenExpiresAt +password +googleId'
     );
 
     if (!user || !user.refreshTokenHash) {

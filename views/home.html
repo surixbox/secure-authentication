@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f7fb" />
+    <title>Home | Secure Auth</title>
+    <link rel="stylesheet" href="/css/home.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/home" target="_self" aria-label="Secure Auth home">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span>Secure Auth</span>
+        </a>
+        <nav class="main-nav" aria-label="Main navigation">
+          <a class="nav-link active" href="/home" target="_self" aria-current="page">Home</a>
+          <a class="nav-link" href="/profile" target="_self">Profile</a>
+        </nav>
+        <div class="account-menu">
+          <span class="avatar" id="account-avatar" aria-hidden="true">··</span>
+          <span class="account-label" id="account-label">Loading account</span>
+          <button class="logout-button" id="logout-button" type="button">Log out</button>
+        </div>
+      </header>
+
+      <main class="page-content" id="page-content" aria-busy="true">
+        <section class="welcome-card">
+          <div>
+            <p class="eyebrow">YOUR SECURE WORKSPACE</p>
+            <h1>Welcome back, <span id="welcome-name">there</span>.</h1>
+            <p class="welcome-copy">
+              You are successfully signed in. Manage your account and explore your dashboard.
+            </p>
+          </div>
+          <div class="welcome-orbit" aria-hidden="true">
+            <span class="orbit-dot"></span>
+            <span class="orbit-core">✓</span>
+          </div>
+        </section>
+
+        <section class="summary-grid" aria-label="Account overview">
+          <article class="info-card status-card">
+            <div class="card-heading">
+              <span class="icon-badge green" aria-hidden="true">✓</span>
+              <span class="card-kicker">ACCOUNT STATUS</span>
+            </div>
+            <p class="card-value">Authenticated</p>
+            <p class="card-caption">Your session is active and protected.</p>
+          </article>
+
+          <article class="info-card">
+            <div class="card-heading">
+              <span class="icon-badge blue" aria-hidden="true">◎</span>
+              <span class="card-kicker">ACCOUNT INFORMATION</span>
+            </div>
+            <p class="identity-name" id="identity-name">Loading…</p>
+            <p class="card-caption" id="identity-email">Loading account details…</p>
+          </article>
+
+          <article class="info-card">
+            <div class="card-heading">
+              <span class="icon-badge violet" aria-hidden="true">⌘</span>
+              <span class="card-kicker">AVAILABLE SIGN-IN METHODS</span>
+            </div>
+            <p class="card-value method-value" id="auth-methods">Loading…</p>
+            <p class="card-caption">Based on the sign-in credentials connected to your account.</p>
+          </article>
+        </section>
+
+        <section class="actions-panel" aria-labelledby="actions-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">ACCOUNT</p>
+              <h2 id="actions-title">Quick actions</h2>
+            </div>
+            <p>Everything you need to manage your account.</p>
+          </div>
+          <div class="action-grid">
+            <a class="action-card" href="/profile" target="_self">
+              <span class="action-icon" aria-hidden="true">↗</span>
+              <span>
+                <strong>View your profile</strong>
+                <small>Review your account details and session status.</small>
+              </span>
+              <span class="action-arrow" aria-hidden="true">→</span>
+            </a>
+            <div class="action-card informational-card">
+              <span class="action-icon shield-icon" aria-hidden="true">✓</span>
+              <span>
+                <strong>Protected session</strong>
+                <small>Your refresh token stays in an HttpOnly cookie.</small>
+              </span>
+              <span class="secure-label">SECURE</span>
+            </div>
+          </div>
+        </section>
+
+        <p class="page-message" id="page-message" role="status" aria-live="polite"></p>
+      </main>
+
+      <footer class="page-footer">
+        <span>Secure Auth</span>
+        <span>Your account, protected.</span>
+      </footer>
+    </div>
+    <script src="/js/auth-client.js"></script>
+    <script src="/js/home.js"></script>
+  </body>
+</html>

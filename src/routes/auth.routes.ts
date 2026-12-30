@@ -1,8 +1,10 @@
 import path from 'node:path';
 import { Router, type Request, type Response } from 'express';
+import passport from 'passport';
 import { VIEWS_DIR } from '../config/paths.js';
 import {
   getProfile,
+  googleCallback,
   login,
   logout,
   refreshToken,
@@ -33,6 +35,18 @@ router.post('/login', login);
 router.post('/refresh', verifyCsrf, refreshToken);
 router.post('/logout', verifyCsrf, logout);
 
+router.get(
+  '/auth/google',
+  passport.authenticate('google', { scope: ['profile', 'email'] })
+);
+router.get("/api/auth/google/callback",
+  passport.authenticate('google', {
+    session: false,
+    failureRedirect: '/signin?error=google_auth_failed',
+  }),
+  googleCallback
+);
+
 // Protected profile route:
 // - API / Authorization-header requests go through authenticate and return JSON (401 if invalid/missing).
 // - Direct browser navigations go through protectPage (server-side cookie + DB hash check)
@@ -60,6 +74,10 @@ router.get(
 // Dedicated protected page (server-side cookie check) & protected API endpoint (Bearer JWT check)
 router.get('/dashboard', protectPage, (_req: Request, res: Response): void => {
   res.sendFile(path.join(VIEWS_DIR, 'dashboard.html'));
+});
+
+router.get('/home', protectPage, (_req: Request, res: Response): void => {
+  res.sendFile(path.join(VIEWS_DIR, 'home.html'));
 });
 
 router.get(

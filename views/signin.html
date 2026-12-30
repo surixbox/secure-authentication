@@ -16,7 +16,7 @@
 
         <div id="form-message" class="message" role="alert" aria-live="polite"></div>
 
-        <form id="signin-form" class="auth-form" action="/login" method="POST" novalidate>
+        <form id="signin-form" class="auth-form" action="/login" method="POST" target="_self" novalidate>
           <div class="form-group">
             <label for="email">Email Address</label>
             <input
@@ -54,8 +54,10 @@
           <button type="submit" id="submit-btn" class="btn-primary">Sign In</button>
         </form>
 
+        <a class="btn-google" href="/auth/google" target="_self">Continue with Google</a>
+
         <footer class="auth-footer">
-          Don't have an account? <a href="/signup">Sign Up</a>
+          Don't have an account? <a href="/signup" target="_self">Sign Up</a>
         </footer>
       </section>
     </main>
@@ -80,6 +82,7 @@
       const errorMessages = {
         unauthorized: 'Please sign in to access that protected page.',
         session_expired: 'Your session has expired. Please sign in again.',
+        google_auth_failed: 'Google sign in failed. Please try again.',
       };
       const errorCode = new URLSearchParams(window.location.search).get('error');
       if (errorCode && Object.hasOwn(errorMessages, errorCode)) {
@@ -135,7 +138,7 @@
           );
           form.reset();
           setTimeout(() => {
-            window.location.href = '/profile';
+            window.location.href = '/home';
           }, 600);
         } catch (error) {
           showMessage('Network error. Please try again.', 'error');

@@ -26,12 +26,18 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
     },
     password: {
       type: String,
-      required: [true, 'Password is required.'],
+      required: false,
       minlength: [8, 'Password must be at least 8 characters long.'],
       match: [
         PASSWORD_START_LETTER_REGEX,
         'Password must start with an alphabetic letter.',
       ],
+      select: false,
+    },
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true,
       select: false,
     },
     age: {
@@ -46,7 +52,7 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
     },
     phone: {
       type: String,
-      required: [true, 'Phone number is required.'],
+      required: false,
       trim: true,
       match: [
         PHONE_REGEX,
@@ -70,15 +76,17 @@ const userSchema = new Schema<IUser, UserModel, IUserMethods>(
 );
 
 userSchema.pre('save', async function (): Promise<void> {
-  if (!this.isModified('password')) return;
+  const password = this.password;
+  if (!password || !this.isModified('password')) return;
 
   const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
+  this.password = await bcrypt.hash(password, salt);
 });
 
 userSchema.methods.comparePassword = async function (
   candidatePassword: string
 ): Promise<boolean> {
+  if (!this.password) return false;
   return bcrypt.compare(candidatePassword, this.password);
 };
 
